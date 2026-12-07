@@ -108,21 +108,19 @@ class AppController(context: Context, val stage: Stage) {
     // ---------- song ----------
     fun togglePlay() {
         voice.stop()
-        if (playing) { player.pause(); playing = false; stage.beat = null } else { player.play(); playing = true; line = -1 }
+        if (playing) { player.pause(); playing = false; stage.beat = null } else { player.vocals = singAlong; player.play(); playing = true; line = -1 }
     }
-    fun replay() { voice.stop(); player.replay(); playing = true; line = -1 }
+    fun replay() { voice.stop(); player.vocals = singAlong; player.replay(); playing = true; line = -1 }
 
     /** Called every frame while the lesson is visible: karaoke + dancing. */
     fun tick() {
         if (screen != Screen.LESSON || !playing) return
         val s = player.song ?: return
         if (player.ended) { onSongEnd(); return }
+        player.vocals = singAlong // the singer is a track in the song itself
         val b = player.beat(); stage.beat = b.toFloat()
         val l = floor((b - s.intro) / s.lineBeats).toInt()
-        if (l != line) {
-            line = l
-            if (singAlong && l in 0..3) voice.say(letter.rhyme[l], telugu = true, rate = 1f, pitch = 1.45f)
-        }
+        if (l != line) line = l
     }
     private fun onSongEnd() {
         playing = false; stage.beat = null; line = -1

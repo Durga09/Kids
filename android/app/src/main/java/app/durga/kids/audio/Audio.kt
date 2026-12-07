@@ -287,17 +287,11 @@ private val PLAN: List<Pair<Style, Raga>> = run {
     )
 }
 
-private val RHYTHMS = listOf(
-    listOf(1.0, 1.0, 1.0, 1.0), listOf(1.0, 1.0, 2.0), listOf(0.5, 0.5, 1.0, 1.0, 1.0), listOf(1.0, 0.5, 0.5, 2.0),
-    listOf(2.0, 1.0, 1.0), listOf(0.5, 0.5, 0.5, 0.5, 2.0), listOf(1.5, 0.5, 1.0, 1.0),
-    listOf(0.75, 0.75, 0.5, 2.0), listOf(1.5, 0.5, 1.5, 0.5), listOf(3.0, 1.0),
-)
-private val FAST_RH = intArrayOf(0, 2, 3, 5, 6, 7, 8)
-private val SLOW_RH = intArrayOf(0, 1, 3, 4, 6, 9)
 
 data class Note(val beat: Double, val dur: Double, val midi: Int)
 
-class Song(val root: Int, val bpm: Int, val style: Style, val raga: Raga, val melody: List<Note>, val chords: IntArray, val total: Double) {
+/** [melody] has one note per sung syllable; [syls] are those syllables, in the same order. */
+class Song(val root: Int, val bpm: Int, val style: Style, val raga: Raga, val melody: List<Note>, val syls: List<Syl>, val chords: IntArray, val total: Double) {
     val intro = 8.0; val lineBeats = 8.0
     val spb get() = 60.0 / bpm
     /** Triad (semitones above root) on chord root [x], built from the raga's parent scale. */
@@ -309,44 +303,67 @@ class Song(val root: Int, val bpm: Int, val style: Style, val raga: Raga, val me
     }
 }
 
-/** Deterministic per-letter composition. */
-fun composeSong(index: Int): Song {
-    val r = Random(index * 7919 + 13)
-    val (style, raga) = PLAN[index % 26]
-    val root = intArrayOf(60, 62, 64, 65, 67)[index % 5]
-    val bpm = style.bpm + (index % 3) * 3 - 3
-    val sc = raga.notes; val n = sc.size; val k = n / 5.0
-    fun deg(s: Int) = root + sc[((s % n) + n) % n] + 12 * Math.floorDiv(s, n)
-    fun near(semi: Int): Int = (0..n).minBy { abs((if (it == n) 12 else sc[it]) - semi) }
-    fun kk(x: Double) = (x * k).roundToInt()
-    data class N(val d: Double, val s: Int)
-    val pool = if (style.fast) FAST_RH else SLOW_RH
-    fun bar(start: Int, end: Int?, lo: Int = 1, hi: Int = kk(8.0)): List<N> {
-        val rh = RHYTHMS[pool[r.nextInt(pool.size)]]; var s = start; val out = ArrayList<N>()
-        rh.forEachIndexed { i, d ->
-            if (i == rh.size - 1 && end != null) s = end
-            else if (i > 0) s = (s + intArrayOf(-2, -1, -1, 1, 1, 2, 0)[r.nextInt(7)]).coerceIn(lo, hi)
-            out.add(N(d, s))
-        }
-        return out
-    }
-    val a1 = bar(kk(2.0) + r.nextInt(kk(3.0)), null); val a2 = bar(a1.last().s, near(7))
-    val b1 = bar(n + r.nextInt(2), null, kk(3.0), kk(9.0)); val b2 = bar(b1.last().s, near(9), kk(2.0), kk(9.0))
-    val lines = listOf(a1 to a2, a1 to bar(a1.last().s, near(4)), b1 to b2, a1 to bar(a1.last().s, n))
-    val melody = ArrayList<Note>(); var beat = 8.0
-    for ((x, y) in lines) for (b in listOf(x, y)) for (nn in b) { melody.add(Note(beat, nn.d, deg(nn.s))); beat += nn.d }
-    val p = raga.prog
-    val chords = intArrayOf(p[0], p[1], p[2], p[3], p[0], p[1], p[2], 0)
-    return Song(root, bpm, style, raga, melody, chords, beat + 4)
+/**
+ * Fits a line's syllables into 8 beats, Telugu-style: guru (heavy) syllables get twice the
+ * time of laghu (light) ones, and the last syllable is held, followed by a breath.
+ */
+private fun fitRhythm(syls: List<Syl>, fast: Boolean): List<Pair<Double, Double>> {
+    if (syls.isEmpty()) return emptyList()
+    val body = syls.dropLast(1)
+    val options = if (fast) listOf(0.5 to 1.0, 0.5 to 0.75, 0.5 to 0.5, 0.25 to 0.5, 0.25 to 0.25)
+                  else listOf(1.0 to 1.5, 0.5 to 1.0, 0.5 to 0.75, 0.5 to 0.5, 0.25 to 0.5, 0.25 to 0.25)
+    val (lt, hv) = options.firstOrNull { (l, h) -> body.sumOf { if (it.heavy) h else l } <= 6.0 } ?: (0.25 to 0.25)
+    var t = 0.0; val out = ArrayList<Pair<Double, Double>>()
+    for (s in body) { val d = if (s.heavy) hv else lt; out.add(t to d); t += d }
+    out.add(t to max(1.0, 7.5 - t))
+    return out
 }
 
-private fun Mix.lead(kind: Lead, t: Double, f: Double, d: Double, prev: Double) = when (kind) {
-    Lead.FLUTE -> flute(t, f, d, 0.2)
-    Lead.VEENA -> pluck(t, f, d, 0.4)
-    Lead.NADASWARAM -> nadaswaram(t, f, d, 0.16, if (prev > 0) prev else f * 0.94)
-    Lead.SYNTH -> synth(t, f, d)
-    Lead.WHISTLE -> whistle(t, f * 2, d)
-    Lead.BRASS -> brass(t, f, d, 0.075)
+/** Deterministic per-letter composition: the tune is set to the letter's Telugu rhyme. */
+fun composeSong(index: Int): Song {
+    val i26 = ((index % 26) + 26) % 26
+    val r = Random(i26 * 7919 + 13)
+    val (style, raga) = PLAN[i26]
+    val root = intArrayOf(60, 62, 64, 61, 63)[i26 % 5] // comfortable for a child's voice
+    val bpm = style.bpm + (i26 % 3) * 3 - 3 - (if (style.fast) 8 else 0) // a touch slower so words are clear
+    val sc = raga.notes; val n = sc.size
+    fun deg(s: Int) = root + sc[((s % n) + n) % n] + 12 * Math.floorDiv(s, n)
+    fun near(semi: Int): Int = (0..n).minBy { abs((if (it == n) 12 else sc[it]) - semi) }
+    val steps = intArrayOf(-2, -1, -1, 0, 1, 1, 2)
+    fun walk(seed: Int, len: Int, start: Int, lo: Int, hi: Int): IntArray {
+        val rr = Random(seed); var s = start.coerceIn(lo, hi)
+        return IntArray(len) { i -> if (i > 0) s = (s + steps[rr.nextInt(steps.size)]).coerceIn(lo, hi); s }
+    }
+    val lyr = app.durga.kids.data.LETTERS[i26].rhyme.map { syllabify(it) }
+    val seedA = r.nextInt(); val seedB = r.nextInt()
+    val startA = near(4) + r.nextInt(2)
+    val melody = ArrayList<Note>(); val syls = ArrayList<Syl>()
+    lyr.forEachIndexed { li, line ->
+        val m = line.size; if (m == 0) return@forEachIndexed
+        val isB = li == 2
+        val pitch = if (isB) walk(seedB, m, near(7) + 1, near(4), n) else walk(seedA, m, startA, 0, n - 1)
+        // cadences: 1st line rests on the 5th, 2nd on the 3rd, 3rd up high, last line home on the tonic
+        val target = when (li) { 0 -> near(7); 1 -> near(4); 2 -> near(9).coerceAtMost(n); else -> if (pitch[max(0, m - 2)] > n / 2) n else 0 }
+        pitch[m - 1] = target
+        if (m >= 2 && abs(pitch[m - 2] - target) > 2) pitch[m - 2] = target + if (pitch[m - 2] > target) 1 else -1
+        val rh = fitRhythm(line, style.fast)
+        for (k in 0 until m) {
+            melody.add(Note(8.0 + li * 8.0 + rh[k].first, rh[k].second, deg(pitch[k].coerceIn(0, n))))
+            syls.add(line[k])
+        }
+    }
+    val p = raga.prog
+    val chords = intArrayOf(p[0], p[1], p[2], p[3], p[0], p[1], p[2], 0)
+    return Song(root, bpm, style, raga, melody, syls, chords, 8.0 + 32.0 + 4.0)
+}
+
+private fun Mix.lead(kind: Lead, t: Double, f: Double, d: Double, prev: Double, g: Double = 1.0) = when (kind) {
+    Lead.FLUTE -> flute(t, f, d, 0.2 * g)
+    Lead.VEENA -> pluck(t, f, d, 0.4 * g)
+    Lead.NADASWARAM -> nadaswaram(t, f, d, 0.16 * g, if (prev > 0) prev else f * 0.94)
+    Lead.SYNTH -> synth(t, f, d, 0.085 * g)
+    Lead.WHISTLE -> whistle(t, f * 2, d, 0.13 * g)
+    Lead.BRASS -> brass(t, f, d, 0.075 * g)
 }
 
 fun renderSong(song: Song, sr: Int = 32000): ShortArray {
@@ -459,7 +476,7 @@ fun renderSong(song: Song, sr: Int = 32000): ShortArray {
     prev = 0.0
     for (nt in song.melody) {
         val t = nt.beat * spb; val f = mtof(nt.midi.toDouble()); val d = nt.dur * spb
-        mix.lead(st.lead, t, f, d, prev); prev = f
+        mix.lead(st.lead, t, f, d, prev, 0.4); prev = f // softly doubles the singer
         if (st == Style.RETRO) mix.marimba(t, f * 2, 0.25, 0.05)
         if (st == Style.TEENMAAR && nt.dur >= 2) mix.brass(t, f / 2, d * 0.8, 0.04)
         if (st.lead == Lead.VEENA && nt.dur >= 2) mix.marimba(t, f * 2, 0.3, 0.05)
@@ -473,32 +490,46 @@ fun renderSong(song: Song, sr: Int = 32000): ShortArray {
 // ---------------- song player ----------------
 
 class SongPlayer {
+    private class Stems(val music: ShortArray, val voice: ShortArray)
     private val exec = Executors.newSingleThreadExecutor()
-    private val rendered = object : LinkedHashMap<Int, ShortArray>(8, 0.75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, ShortArray>?) = size > 4
+    private val rendered = object : LinkedHashMap<Int, Stems>(8, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, Stems>?) = size > 3
     }
     private val sr = 32000
-    private var track: AudioTrack? = null
+    private var track: AudioTrack? = null   // band
+    private var vocal: AudioTrack? = null   // singer
     private var frames = 0
     @Volatile private var loadedIndex = -1
     private var wantPlay = false
     var song: Song? = null; private set
-    var volume = 1f; set(v) { field = v; track?.setVolume(v) }
+    var volume = 1f; set(v) { field = v; applyVolume() }
+    /** Sing-along: the synthesized singer on or off (the band keeps playing the tune). */
+    var vocals = true; set(v) { if (field != v) { field = v; applyVolume() } }
     val playing get() = track?.playState == AudioTrack.PLAYSTATE_PLAYING && !ended
+
+    private fun applyVolume() {
+        track?.setVolume(volume * if (vocals) 0.8f else 1f)
+        vocal?.setVolume(if (vocals) volume else 0f)
+    }
+
+    private fun makeTrack(pcm: ShortArray) = AudioTrack.Builder()
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+        .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(sr).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+        .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
+        .also { it.write(pcm, 0, pcm.size) }
 
     fun load(index: Int, onReady: () -> Unit = {}) {
         stop(); wantPlay = false; release()
         val s = composeSong(index); song = s; loadedIndex = index
         exec.execute {
-            val pcm = synchronized(rendered) { rendered[index] } ?: renderSong(s, sr).also { synchronized(rendered) { rendered[index] = it } }
+            val st = synchronized(rendered) { rendered[index] }
+                ?: Stems(renderSong(s, sr), renderVocals(s, sr)).also { synchronized(rendered) { rendered[index] = it } }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 if (loadedIndex != index) return@post
-                track = AudioTrack.Builder()
-                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                    .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(sr).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
-                    .also { it.write(pcm, 0, pcm.size); it.setVolume(volume) }
-                frames = pcm.size
+                val n = min(st.music.size, st.voice.size)
+                track = makeTrack(if (st.music.size == n) st.music else st.music.copyOf(n))
+                vocal = makeTrack(if (st.voice.size == n) st.voice else st.voice.copyOf(n))
+                frames = n; applyVolume()
                 onReady()
                 if (wantPlay) play()
             }
@@ -509,15 +540,16 @@ class SongPlayer {
     fun beat(): Double { val s = song ?: return 0.0; val t = track ?: return 0.0; return t.playbackHeadPosition.toDouble() / sr / s.spb }
     val ended get() = track?.let { it.playbackHeadPosition >= frames - 1 } ?: false
 
+    private fun both(f: (AudioTrack) -> Unit) { track?.let(f); vocal?.let(f) }
     fun play() {
-        val t = track ?: run { wantPlay = true; return }
-        if (ended) { t.stop(); t.reloadStaticData() }
-        t.play()
+        if (track == null) { wantPlay = true; return }
+        if (ended) both { it.stop(); it.reloadStaticData() }
+        both { it.play() }
     }
-    fun pause() { wantPlay = false; track?.let { if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.pause() } }
-    fun replay() { val t = track ?: run { wantPlay = true; return }; t.stop(); t.reloadStaticData(); t.play() }
-    fun stop() { wantPlay = false; track?.let { runCatching { it.stop() } } }
-    private fun release() { track?.release(); track = null }
+    fun pause() { wantPlay = false; both { if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.pause() } }
+    fun replay() { if (track == null) { wantPlay = true; return }; both { it.stop(); it.reloadStaticData() }; both { it.play() } }
+    fun stop() { wantPlay = false; both { runCatching { it.stop() } } }
+    private fun release() { both { it.release() }; track = null; vocal = null }
 }
 
 // ---------------- sound effects ----------------
