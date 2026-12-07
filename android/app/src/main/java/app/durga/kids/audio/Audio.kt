@@ -1,4 +1,4 @@
-package app.aksharathota.kids.audio
+package app.durga.kids.audio
 
 import android.content.Context
 import android.media.AudioAttributes

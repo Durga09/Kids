@@ -1,4 +1,4 @@
-package app.aksharathota.kids.ui
+package app.durga.kids.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -34,7 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.aksharathota.kids.data.Bi
+import app.durga.kids.data.Bi
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random

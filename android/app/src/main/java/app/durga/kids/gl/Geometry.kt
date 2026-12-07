@@ -1,4 +1,4 @@
-package app.aksharathota.kids.gl
+package app.durga.kids.gl
 
 import kotlin.math.PI
 import kotlin.math.abs

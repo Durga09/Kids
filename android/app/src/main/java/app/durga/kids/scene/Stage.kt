@@ -1,10 +1,10 @@
-package app.aksharathota.kids.scene
+package app.durga.kids.scene
 
 import android.opengl.GLSurfaceView
 import android.os.Handler
 import android.os.Looper
-import app.aksharathota.kids.data.LETTERS
-import app.aksharathota.kids.gl.*
+import app.durga.kids.data.LETTERS
+import app.durga.kids.gl.*
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10

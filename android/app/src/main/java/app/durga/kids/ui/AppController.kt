@@ -1,4 +1,4 @@
-package app.aksharathota.kids.ui
+package app.durga.kids.ui
 
 import android.content.Context
 import android.opengl.GLSurfaceView
@@ -9,16 +9,16 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.aksharathota.kids.audio.Sfx
-import app.aksharathota.kids.audio.SongPlayer
-import app.aksharathota.kids.audio.Voice
-import app.aksharathota.kids.audio.VoiceDetector
-import app.aksharathota.kids.data.*
-import app.aksharathota.kids.scene.Item
-import app.aksharathota.kids.scene.Stage
-import app.aksharathota.kids.scene.Tap
-import app.aksharathota.kids.scene.makeLetter
-import app.aksharathota.kids.scene.makeObject
+import app.durga.kids.audio.Sfx
+import app.durga.kids.audio.SongPlayer
+import app.durga.kids.audio.Voice
+import app.durga.kids.audio.VoiceDetector
+import app.durga.kids.data.*
+import app.durga.kids.scene.Item
+import app.durga.kids.scene.Stage
+import app.durga.kids.scene.Tap
+import app.durga.kids.scene.makeLetter
+import app.durga.kids.scene.makeObject
 import kotlin.math.floor
 
 enum class Screen { GATE, HOME, MAP, LESSON, ACTIVITY }
@@ -154,7 +154,7 @@ class AppController(context: Context, val stage: Stage) {
             }
             it.kind == "object" && a == null -> {
                 val d = letter
-                stage.post { wiggle(it); starBurst(app.aksharathota.kids.gl.v(1.1, 2.8, 1.2)) }
+                stage.post { wiggle(it); starBurst(app.durga.kids.gl.v(1.1, 2.8, 1.2)) }
                 sfx.play("sparkle"); voice.say(d.word, letter = true); voice.say(d.te, telugu = true, flush = false)
             }
             it.kind == "object" && a == Act.TELUGU -> { stage.post { wiggle(it) }; voice.say(letter.word, letter = true) }

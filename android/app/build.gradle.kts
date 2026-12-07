@@ -4,11 +4,11 @@
 }
 
 android {
-    namespace = "app.aksharathota.kids"
+    namespace = "app.durga.kids"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "app.aksharathota.kids"
+        applicationId = "app.durga.kids"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

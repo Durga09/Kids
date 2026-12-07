@@ -1,18 +1,18 @@
-package app.aksharathota.kids
+package app.durga.kids
 
-import app.aksharathota.kids.audio.composeSong
-import app.aksharathota.kids.audio.renderSong
-import app.aksharathota.kids.data.LETTERS
-import app.aksharathota.kids.data.STROKES
-import app.aksharathota.kids.gl.Node
-import app.aksharathota.kids.scene.makeAkash
-import app.aksharathota.kids.scene.makeCloud
-import app.aksharathota.kids.scene.makeIsland
-import app.aksharathota.kids.scene.makeLetter
-import app.aksharathota.kids.scene.makeObject
-import app.aksharathota.kids.scene.makePikku
-import app.aksharathota.kids.scene.makeSitara
-import app.aksharathota.kids.scene.makeStar
+import app.durga.kids.audio.composeSong
+import app.durga.kids.audio.renderSong
+import app.durga.kids.data.LETTERS
+import app.durga.kids.data.STROKES
+import app.durga.kids.gl.Node
+import app.durga.kids.scene.makeAkash
+import app.durga.kids.scene.makeCloud
+import app.durga.kids.scene.makeIsland
+import app.durga.kids.scene.makeLetter
+import app.durga.kids.scene.makeObject
+import app.durga.kids.scene.makePikku
+import app.durga.kids.scene.makeSitara
+import app.durga.kids.scene.makeStar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -67,8 +67,8 @@ class ContentSmokeTest {
         }
         assertEquals("26 distinct melodies", 26, melodies.size)
         val styles = (0 until 26).map { composeSong(it).style }.toSet()
-        assertEquals("all film styles used", app.aksharathota.kids.audio.Style.entries.size, styles.size)
-        for (style in app.aksharathota.kids.audio.Style.entries) { // render one song of every style
+        assertEquals("all film styles used", app.durga.kids.audio.Style.entries.size, styles.size)
+        for (style in app.durga.kids.audio.Style.entries) { // render one song of every style
             val i = (0 until 26).first { composeSong(it).style == style }
             val s = composeSong(i); val pcm = renderSong(s, 16000)
             assertTrue("$style is not silent", pcm.any { kotlin.math.abs(it.toInt()) > 2000 })

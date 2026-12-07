@@ -1,4 +1,4 @@
-package app.aksharathota.kids.data
+package app.durga.kids.data
 
 import kotlin.math.PI
 import kotlin.math.cos

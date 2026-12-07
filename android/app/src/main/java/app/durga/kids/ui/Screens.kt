@@ -1,4 +1,4 @@
-package app.aksharathota.kids.ui
+package app.durga.kids.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -53,9 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
-import app.aksharathota.kids.data.Act
-import app.aksharathota.kids.data.CHARACTERS
-import app.aksharathota.kids.data.LETTERS
+import app.durga.kids.data.Act
+import app.durga.kids.data.CHARACTERS
+import app.durga.kids.data.LETTERS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -260,7 +260,7 @@ fun Lesson(c: AppController) {
             Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFFFFF8DC), Color(0xFFFFEEF6))), RoundedCornerShape(22.dp))
                 .border(3.dp, Sun, RoundedCornerShape(22.dp)).padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    val song = remember(c.cur) { app.aksharathota.kids.audio.composeSong(c.cur) }
+                    val song = remember(c.cur) { app.durga.kids.audio.composeSong(c.cur) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("♪ పాట", fontWeight = FontWeight.Black, color = TeluguPink, fontSize = 16.sp)
                         Text("  ${song.style.te} · ${song.raga.te}", fontWeight = FontWeight.Bold, color = Violet, fontSize = 13.sp)

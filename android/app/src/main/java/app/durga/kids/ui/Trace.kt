@@ -1,4 +1,4 @@
-package app.aksharathota.kids.ui
+package app.durga.kids.ui
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
-import app.aksharathota.kids.data.STROKES
+import app.durga.kids.data.STROKES
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min

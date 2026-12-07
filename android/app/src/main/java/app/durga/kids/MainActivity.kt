@@ -1,4 +1,4 @@
-package app.aksharathota.kids
+package app.durga.kids
 
 import android.annotation.SuppressLint
 import android.opengl.GLSurfaceView
@@ -14,9 +14,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import app.aksharathota.kids.scene.Stage
-import app.aksharathota.kids.ui.AppController
-import app.aksharathota.kids.ui.AppUi
+import app.durga.kids.scene.Stage
+import app.durga.kids.ui.AppController
+import app.durga.kids.ui.AppUi
 import javax.microedition.khronos.egl.EGL10
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.egl.EGLDisplay

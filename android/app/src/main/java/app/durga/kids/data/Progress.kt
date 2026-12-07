@@ -1,4 +1,4 @@
-package app.aksharathota.kids.data
+package app.durga.kids.data
 
 import android.content.Context
 import org.json.JSONObject

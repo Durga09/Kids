@@ -1,4 +1,4 @@
-package app.aksharathota.kids.ui
+package app.durga.kids.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor

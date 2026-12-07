@@ -1,4 +1,4 @@
-package app.aksharathota.kids.audio
+package app.durga.kids.audio
 
 import android.content.Context
 import android.media.AudioFormat
@@ -9,7 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import app.aksharathota.kids.data.Bi
+import app.durga.kids.data.Bi
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.sqrt

@@ -1,4 +1,4 @@
-package app.aksharathota.kids.gl
+package app.durga.kids.gl
 
 import android.opengl.GLES20
 import android.opengl.GLES30

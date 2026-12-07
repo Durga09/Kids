@@ -1,7 +1,7 @@
-package app.aksharathota.kids.scene
+package app.durga.kids.scene
 
-import app.aksharathota.kids.data.STROKES
-import app.aksharathota.kids.gl.*
+import app.durga.kids.data.STROKES
+import app.durga.kids.gl.*
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
