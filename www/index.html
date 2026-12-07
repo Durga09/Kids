@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Akshara Thota · Letter Garden</title>
+<meta name="theme-color" content="#7fd0ff">
+<meta name="description" content="Learn English letters A to Z with Telugu words and original Telugu rhymes, in 3D.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-screen="home">
+<div id="sky"><div class="sunglow"></div></div>
+<canvas id="stage" aria-label="3D garden with Sitara, Akash and Pikku"></canvas>
+<canvas id="trace" hidden aria-label="Trace the letter with your finger"></canvas>
+
+<main id="ui">
+  <!-- HOME -->
+  <section class="screen active" id="home">
+    <header class="topbar">
+      <button class="icon-btn ghost" id="parentBtn" aria-label="Grown-ups: press and hold" data-icon="gear"><span class="hold-ring"></span></button>
+      <div class="star-total" aria-label="Stars"></div>
+    </header>
+    <div class="logo">
+      <div class="logo-te" lang="te">అక్షర తోట</div>
+      <div class="logo-en">Akshara Thota · Letter Garden</div>
+    </div>
+    <div class="home-hint">Tap Sitara, Akash or Pikku!<span lang="te">సితార, ఆకాష్, పిక్కుని తాకండి!</span></div>
+    <button class="big-play" id="playBtn" aria-label="Play" data-icon="play"></button>
+  </section>
+
+  <!-- A–Z MAP -->
+  <section class="screen" id="map">
+    <header class="topbar solid">
+      <button class="icon-btn" data-go="home" aria-label="Home" data-icon="home"></button>
+      <div class="title">A – Z <span lang="te">అక్షరాలు</span></div>
+      <div class="star-total"></div>
+    </header>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- LESSON -->
+  <section class="screen" id="lesson">
+    <header class="topbar">
+      <button class="icon-btn" data-go="map" aria-label="All letters" data-icon="grid"></button>
+      <div class="lesson-title" id="lessonTitle"></div>
+      <div class="lesson-stars" id="lessonStars"></div>
+    </header>
+    <button class="nav-arrow left" id="prevL" aria-label="Previous letter" data-icon="back"></button>
+    <button class="nav-arrow right" id="nextL" aria-label="Next letter" data-icon="next"></button>
+    <div class="sheet">
+      <div class="word-row">
+        <button class="icon-btn speak" id="sayWord" aria-label="Say the word" data-icon="speaker"></button>
+        <div>
+          <div class="word-big" id="wordBig"></div>
+          <div class="word-te" id="wordTe"></div>
+        </div>
+      </div>
+      <div class="letter-say" id="letterSay"></div>
+      <div class="rhyme">
+        <div class="rhyme-head"><span lang="te">♪ పాట</span><span class="rhyme-done" id="rhymeDone" title="Heard the whole rhyme">♪ ✓</span></div>
+        <div class="rhyme-lines" id="rhymeLines"></div>
+        <div class="controls">
+          <button class="icon-btn" id="replay" aria-label="Replay song" data-icon="replay"></button>
+          <button class="play-btn" id="playPause" aria-label="Play or pause song"></button>
+          <button class="icon-btn" id="singAlong" aria-label="Sing-along voice on/off" data-icon="sing"></button>
+        </div>
+      </div>
+      <div class="acts" id="acts"></div>
+    </div>
+  </section>
+
+  <!-- ACTIVITY -->
+  <section class="screen" id="activity">
+    <header class="topbar">
+      <button class="icon-btn" id="actClose" aria-label="Back to lesson" data-icon="close"></button>
+      <button class="prompt" id="actSpeak"><span id="actPrompt"></span></button>
+      <div class="act-stars" id="actStars"></div>
+    </header>
+    <div class="choices" id="choices"></div>
+    <div class="act-foot" id="actFoot"></div>
+  </section>
+</main>
+
+<canvas id="confetti"></canvas>
+<div id="praise" aria-live="polite"></div>
+
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-badge" lang="te">అ<span>A</span></div>
+    <div class="logo-te" lang="te">అక్షర తోట</div>
+    <div class="logo-en">Letter Garden</div>
+    <p>Sing, touch and trace A–Z with Sitara, Akash &amp; Pikku</p>
+    <button id="start" class="start-btn">Let's go! <span lang="te">రండి!</span></button>
+  </div>
+</div>
+
+<dialog id="parents">
+  <h2>Grown-ups corner</h2>
+  <p id="pStats" class="muted"></p>
+  <label class="row"><span>Music</span><input type="checkbox" id="p_music"></label>
+  <label class="row"><span>Sound effects</span><input type="checkbox" id="p_sfx"></label>
+  <label class="row"><span>Spoken voice</span><input type="checkbox" id="p_voice"></label>
+  <label class="row"><span>Voice language</span>
+    <select id="p_lang"><option value="both">English + Telugu</option><option value="en">English only</option><option value="te">Telugu only</option></select></label>
+  <p id="pVoice" class="muted"></p>
+  <p id="pOffline" class="muted"></p>
+  <details><summary>Meet the characters</summary>
+    <p><b>Sitara (సితార)</b> — a curious girl in a pink pattu langa with jasmine in her braid. Loves singing.</p>
+    <p><b>Akash (ఆకాష్)</b> — an energetic boy with spiky hair and a star badge. Loves jumping and kites.</p>
+    <p><b>Pikku (పిక్కు)</b> — a shy sky-blue baby elephant with a golden bell. Giggles when tapped.</p>
+  </details>
+  <div class="row end"><button id="pReset" class="danger">Reset progress</button><button id="pClose" class="primary">Done</button></div>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

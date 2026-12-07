@@ -1,0 +1,24 @@
+# Gradle / Android Studio
+.gradle/
+build/
+.kotlin/
+.gtmp/
+local.properties
+.idea/
+.idea.old/
+*.iml
+captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Node / Capacitor
+node_modules/
+ios/
+android-capacitor/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

@@ -1,0 +1,8 @@
+{
+  "appId": "app.aksharathota.kids",
+  "appName": "Akshara Thota",
+  "webDir": "www",
+  "backgroundColor": "#8fd6ff",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}

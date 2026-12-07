@@ -1,0 +1,16 @@
+{
+  "name": "Akshara Thota · Letter Garden",
+  "short_name": "Akshara Thota",
+  "description": "Learn A to Z with Telugu words, original Telugu rhymes and 3D friends.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#8fd6ff",
+  "theme_color": "#7fd0ff",
+  "lang": "en",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
