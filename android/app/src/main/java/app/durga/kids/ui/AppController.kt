@@ -29,7 +29,7 @@ private data class Choice(val ok: Boolean, val i: Int)
 class AppController(context: Context, val stage: Stage) {
     val progress = Progress(context)
     val voice = Voice(context)
-    val player = SongPlayer()
+    val player = SongPlayer(context)
     val sfx = Sfx(context).also { it.prepare() }
     private val detector = VoiceDetector()
     private val h = Handler(Looper.getMainLooper())

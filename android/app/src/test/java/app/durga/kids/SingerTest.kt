@@ -81,6 +81,42 @@ class SingerTest {
         }
     }
 
+    @Test fun words_line_up_with_notes() {
+        for (i in 0 until 26) assertEquals("letter ${'A' + i}", composeSong(i).melody.size, app.durga.kids.audio.songWords(i).sumOf { it.second })
+    }
+
+    /** Auto-tunes real recorded speech (build/tts-test/A/NN.wav, made with a PC voice) onto song A. */
+    @Test fun speech_is_autotuned_onto_the_melody() {
+        val dir = File("../../build/tts-test/A"); if (!dir.isDirectory) return
+        val s = composeSong(0); val words = app.durga.kids.audio.songWords(0)
+        val audio = words.indices.map { k ->
+            val (x, r) = app.durga.kids.audio.readWav(File(dir, "%02d.wav".format(k)).readBytes())!!
+            app.durga.kids.audio.resample(x, r, 32000) to words[k].second
+        }
+        val voice = app.durga.kids.audio.singSpeech(s, audio, 32000)!!
+        val music = renderSong(s, 32000)
+        // pitch check, same as for the synth singer
+        val spb = s.spb; var ok = 0; var total = 0
+        for (nt in s.melody) {
+            if (nt.dur * spb < 0.3) continue
+            val mid = ((nt.beat + nt.dur * 0.6) * spb * 32000).toInt(); val w = 1600
+            val want = 440.0 * Math.pow(2.0, (nt.midi - 69) / 12.0)
+            var best = 0; var bestC = -1.0
+            for (lag in (32000 / 900)..(32000 / 150)) {
+                var c = 0.0; var e1 = 0.0; var e2 = 0.0
+                for (k in mid until mid + w) { val a = voice[k].toDouble(); val b = voice[k + lag].toDouble(); c += a * b; e1 += a * a; e2 += b * b }
+                val nc = c / sqrt(e1 * e2 + 1e-9); if (nc > bestC) { bestC = nc; best = lag }
+            }
+            val pc = ((1200 * Math.log(32000.0 / best / want) / Math.log(2.0)) % 1200 + 1200) % 1200
+            total++; if (pc < 60 || pc > 1140) ok++
+        }
+        println("TTS singer: pitch on target $ok / $total long notes")
+        val n = minOf(voice.size, music.size)
+        writeWav(File("../../build/song-previews/A-PC-voice-autotuned.wav"), ShortArray(n) { k -> (music[k] * 0.7 + voice[k] * 1.0).coerceIn(-32767.0, 32767.0).toInt().toShort() })
+        writeWav(File("../../build/song-previews/A-PC-voice-only.wav"), voice)
+        assertTrue("auto-tuned speech follows the melody", ok >= total * 0.75)
+    }
+
     private fun writeWav(f: File, pcm: ShortArray, sr: Int = 32000) {
         val data = pcm.size * 2
         val bb = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)

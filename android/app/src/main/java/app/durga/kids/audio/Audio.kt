@@ -291,7 +291,7 @@ private val PLAN: List<Pair<Style, Raga>> = run {
 data class Note(val beat: Double, val dur: Double, val midi: Int)
 
 /** [melody] has one note per sung syllable; [syls] are those syllables, in the same order. */
-class Song(val root: Int, val bpm: Int, val style: Style, val raga: Raga, val melody: List<Note>, val syls: List<Syl>, val chords: IntArray, val total: Double) {
+class Song(val index: Int, val root: Int, val bpm: Int, val style: Style, val raga: Raga, val melody: List<Note>, val syls: List<Syl>, val chords: IntArray, val total: Double) {
     val intro = 8.0; val lineBeats = 8.0
     val spb get() = 60.0 / bpm
     /** Triad (semitones above root) on chord root [x], built from the raga's parent scale. */
@@ -324,7 +324,7 @@ fun composeSong(index: Int): Song {
     val i26 = ((index % 26) + 26) % 26
     val r = Random(i26 * 7919 + 13)
     val (style, raga) = PLAN[i26]
-    val root = intArrayOf(60, 62, 64, 61, 63)[i26 % 5] // comfortable for a child's voice
+    val root = intArrayOf(57, 59, 60, 58, 61)[i26 % 5] // mid range: clearest words for the singer
     val bpm = style.bpm + (i26 % 3) * 3 - 3 - (if (style.fast) 8 else 0) // a touch slower so words are clear
     val sc = raga.notes; val n = sc.size
     fun deg(s: Int) = root + sc[((s % n) + n) % n] + 12 * Math.floorDiv(s, n)
@@ -354,7 +354,7 @@ fun composeSong(index: Int): Song {
     }
     val p = raga.prog
     val chords = intArrayOf(p[0], p[1], p[2], p[3], p[0], p[1], p[2], 0)
-    return Song(root, bpm, style, raga, melody, syls, chords, 8.0 + 32.0 + 4.0)
+    return Song(i26, root, bpm, style, raga, melody, syls, chords, 8.0 + 32.0 + 4.0)
 }
 
 private fun Mix.lead(kind: Lead, t: Double, f: Double, d: Double, prev: Double, g: Double = 1.0) = when (kind) {
@@ -489,7 +489,10 @@ fun renderSong(song: Song, sr: Int = 32000): ShortArray {
 
 // ---------------- song player ----------------
 
-class SongPlayer {
+class SongPlayer(context: android.content.Context) {
+    private val bank = SpeechBank(context)
+    /** True once the phone's Telugu voice is singing (false = built-in synth singer). */
+    @Volatile var ttsVocals = false; private set
     private class Stems(val music: ShortArray, val voice: ShortArray)
     private val exec = Executors.newSingleThreadExecutor()
     private val rendered = object : LinkedHashMap<Int, Stems>(8, 0.75f, true) {
@@ -522,8 +525,9 @@ class SongPlayer {
         stop(); wantPlay = false; release()
         val s = composeSong(index); song = s; loadedIndex = index
         exec.execute {
+            if (loadedIndex != index) return@execute // the child already moved on
             val st = synchronized(rendered) { rendered[index] }
-                ?: Stems(renderSong(s, sr), renderVocals(s, sr)).also { synchronized(rendered) { rendered[index] = it } }
+                ?: Stems(renderSong(s, sr), singWithTts(s) ?: renderVocals(s, sr)).also { synchronized(rendered) { rendered[index] = it } }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 if (loadedIndex != index) return@post
                 val n = min(st.music.size, st.voice.size)
@@ -533,8 +537,18 @@ class SongPlayer {
                 onReady()
                 if (wantPlay) play()
             }
+            // get the next letter's words ready in the background
+            if (loadedIndex == index) runCatching { bank.files(songWords(index + 1).map { it.first }) }
         }
     }
+
+    /** The phone's Telugu voice, auto-tuned onto the melody; null if there is no Telugu voice. */
+    private fun singWithTts(s: Song): ShortArray? = runCatching {
+        val words = songWords(s.index)
+        val files = bank.files(words.map { it.first }) ?: return@runCatching null
+        val audio = files.map { f -> val (x, r) = readWav(f.readBytes()) ?: return@runCatching null; resample(x, r, sr) }
+        singSpeech(s, audio.zip(words.map { it.second }), sr)
+    }.getOrNull().also { ttsVocals = it != null }
 
     /** Current position in beats. */
     fun beat(): Double { val s = song ?: return 0.0; val t = track ?: return 0.0; return t.playbackHeadPosition.toDouble() / sr / s.spb }
