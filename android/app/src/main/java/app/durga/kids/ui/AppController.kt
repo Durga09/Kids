@@ -19,7 +19,6 @@ import app.durga.kids.scene.Stage
 import app.durga.kids.scene.Tap
 import app.durga.kids.scene.makeLetter
 import app.durga.kids.scene.makeObject
-import kotlin.math.floor
 
 enum class Screen { GATE, HOME, MAP, LESSON, ACTIVITY }
 enum class Mic { IDLE, LISTENING, FALLBACK }
@@ -40,7 +39,7 @@ class AppController(context: Context, val stage: Stage) {
     var act by mutableStateOf<Act?>(null); private set
     var playing by mutableStateOf(false); private set
     var line by mutableIntStateOf(-1); private set
-    var singAlong by mutableStateOf(true)
+    var singAlong by mutableStateOf(true); private set
     var stars by mutableIntStateOf(0); private set // version counter: bumps whenever progress changes
     var teluguChoices by mutableStateOf(listOf<Int>()); private set
     var picked by mutableStateOf<Pair<Int, Boolean>?>(null); private set
@@ -112,14 +111,15 @@ class AppController(context: Context, val stage: Stage) {
     }
     fun replay() { voice.stop(); player.vocals = singAlong; player.replay(); playing = true; line = -1 }
 
+    /** Sing button: the sung recording, or just the band. A playing song starts again in the other version. */
+    fun toggleSing() { singAlong = !singAlong; player.vocals = singAlong; if (playing) replay() }
+
     /** Called every frame while the lesson is visible: karaoke + dancing. */
     fun tick() {
         if (screen != Screen.LESSON || !playing) return
-        val s = player.song ?: return
         if (player.ended) { onSongEnd(); return }
-        player.vocals = singAlong // the singer is a track in the song itself
-        val b = player.beat(); stage.beat = b.toFloat()
-        val l = floor((b - s.intro) / s.lineBeats).toInt()
+        stage.beat = player.beat().toFloat()
+        val l = player.line()
         if (l != line) line = l
     }
     private fun onSongEnd() {

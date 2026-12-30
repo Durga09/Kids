@@ -263,7 +263,7 @@ fun Lesson(c: AppController) {
                     val song = remember(c.cur) { app.durga.kids.audio.composeSong(c.cur) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("♪ పాట", fontWeight = FontWeight.Black, color = TeluguPink, fontSize = 16.sp)
-                        Text("  ${song.style.te} · ${song.raga.te}", fontWeight = FontWeight.Bold, color = Violet, fontSize = 13.sp)
+                        if (!c.singAlong) Text("  ${song.style.te} · ${song.raga.te}", fontWeight = FontWeight.Bold, color = Violet, fontSize = 13.sp)
                     }
                     Text("♪ ✓", fontWeight = FontWeight.Black, color = Grass.copy(alpha = if (c.progress.heard(d.L)) 1f else 0.2f))
                 }
@@ -275,7 +275,7 @@ fun Lesson(c: AppController) {
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                     RoundIcon(Ic.Replay, c::replay, 50.dp, desc = "Replay song")
                     RoundIcon(if (c.playing) Ic.Pause else Ic.Play, c::togglePlay, 70.dp, if (c.playing) Violet else Berry, Color.White, "Play or pause song")
-                    Box(Modifier.scale(1f)) { RoundIcon(Ic.Sing, { c.singAlong = !c.singAlong }, 50.dp, tint = if (c.singAlong) Violet else Violet.copy(alpha = 0.35f), desc = "Sing-along voice") }
+                    Box(Modifier.scale(1f)) { RoundIcon(Ic.Sing, c::toggleSing, 50.dp, tint = if (c.singAlong) Violet else Violet.copy(alpha = 0.35f), desc = "Sing-along voice") }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

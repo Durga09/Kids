@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() { super.onPause(); controller.onPause(); glView?.onPause() }
     override fun onResume() { super.onResume(); glView?.onResume() }
-    override fun onDestroy() { controller.voice.shutdown(); super.onDestroy() }
+    override fun onDestroy() { controller.voice.shutdown(); controller.player.release(); super.onDestroy() }
 }
 
 /** Prefers 4x MSAA for smooth edges, falls back to a plain RGB888 + depth config. */

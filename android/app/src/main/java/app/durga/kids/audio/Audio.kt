@@ -2,8 +2,6 @@ package app.durga.kids.audio
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
 import android.media.SoundPool
 import java.io.File
 import java.io.FileOutputStream
@@ -23,7 +21,7 @@ import kotlin.math.tanh
 import kotlin.random.Random
 
 /*
- * Original synthesized music + sound effects. Nothing is recorded or sampled.
+ * Original synthesized band music + sound effects. The sung versions are recordings: see SongPlayer.kt.
  * Each letter gets an original song in its own Telugu-film style (teenmaar, mass beat, melody, folk,
  * festival, classical, retro disco) and raga, arranged for a synthesized film band: nadaswaram, flute,
  * veena, synth, whistle, brass, strings, bass, dappu, tabla, mridangam, claps and manjira.
@@ -485,85 +483,6 @@ fun renderSong(song: Song, sr: Int = 32000): ShortArray {
     val end = (song.total - 4) * spb
     mix.lead(st.lead, end, hz(12), 2.5 * spb, prev)
     return mix.toPcm()
-}
-
-// ---------------- song player ----------------
-
-class SongPlayer(context: android.content.Context) {
-    private val bank = SpeechBank(context)
-    /** True once the phone's Telugu voice is singing (false = built-in synth singer). */
-    @Volatile var ttsVocals = false; private set
-    private class Stems(val music: ShortArray, val voice: ShortArray)
-    private val exec = Executors.newSingleThreadExecutor()
-    private val rendered = object : LinkedHashMap<Int, Stems>(8, 0.75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, Stems>?) = size > 3
-    }
-    private val sr = 32000
-    private var track: AudioTrack? = null   // band
-    private var vocal: AudioTrack? = null   // singer
-    private var frames = 0
-    @Volatile private var loadedIndex = -1
-    private var wantPlay = false
-    var song: Song? = null; private set
-    var volume = 1f; set(v) { field = v; applyVolume() }
-    /** Sing-along: the synthesized singer on or off (the band keeps playing the tune). */
-    var vocals = true; set(v) { if (field != v) { field = v; applyVolume() } }
-    val playing get() = track?.playState == AudioTrack.PLAYSTATE_PLAYING && !ended
-
-    private fun applyVolume() {
-        track?.setVolume(volume * if (vocals) 0.8f else 1f)
-        vocal?.setVolume(if (vocals) volume else 0f)
-    }
-
-    private fun makeTrack(pcm: ShortArray) = AudioTrack.Builder()
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-        .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(sr).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-        .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
-        .also { it.write(pcm, 0, pcm.size) }
-
-    fun load(index: Int, onReady: () -> Unit = {}) {
-        stop(); wantPlay = false; release()
-        val s = composeSong(index); song = s; loadedIndex = index
-        exec.execute {
-            if (loadedIndex != index) return@execute // the child already moved on
-            val st = synchronized(rendered) { rendered[index] }
-                ?: Stems(renderSong(s, sr), singWithTts(s) ?: renderVocals(s, sr)).also { synchronized(rendered) { rendered[index] = it } }
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                if (loadedIndex != index) return@post
-                val n = min(st.music.size, st.voice.size)
-                track = makeTrack(if (st.music.size == n) st.music else st.music.copyOf(n))
-                vocal = makeTrack(if (st.voice.size == n) st.voice else st.voice.copyOf(n))
-                frames = n; applyVolume()
-                onReady()
-                if (wantPlay) play()
-            }
-            // get the next letter's words ready in the background
-            if (loadedIndex == index) runCatching { bank.files(songWords(index + 1).map { it.first }) }
-        }
-    }
-
-    /** The phone's Telugu voice, auto-tuned onto the melody; null if there is no Telugu voice. */
-    private fun singWithTts(s: Song): ShortArray? = runCatching {
-        val words = songWords(s.index)
-        val files = bank.files(words.map { it.first }) ?: return@runCatching null
-        val audio = files.map { f -> val (x, r) = readWav(f.readBytes()) ?: return@runCatching null; resample(x, r, sr) }
-        singSpeech(s, audio.zip(words.map { it.second }), sr)
-    }.getOrNull().also { ttsVocals = it != null }
-
-    /** Current position in beats. */
-    fun beat(): Double { val s = song ?: return 0.0; val t = track ?: return 0.0; return t.playbackHeadPosition.toDouble() / sr / s.spb }
-    val ended get() = track?.let { it.playbackHeadPosition >= frames - 1 } ?: false
-
-    private fun both(f: (AudioTrack) -> Unit) { track?.let(f); vocal?.let(f) }
-    fun play() {
-        if (track == null) { wantPlay = true; return }
-        if (ended) both { it.stop(); it.reloadStaticData() }
-        both { it.play() }
-    }
-    fun pause() { wantPlay = false; both { if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.pause() } }
-    fun replay() { if (track == null) { wantPlay = true; return }; both { it.stop(); it.reloadStaticData() }; both { it.play() } }
-    fun stop() { wantPlay = false; both { runCatching { it.stop() } } }
-    private fun release() { both { it.release() }; track = null; vocal = null }
 }
 
 // ---------------- sound effects ----------------
